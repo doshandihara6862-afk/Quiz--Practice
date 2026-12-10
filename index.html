@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Practice</title>
+<meta name="claude:search" content="A quiz practice website with multiple-choice questions on Data Structures and Algorithms and Operating Systems. Pick a subject, answer questions with instant feedback and explanations, then see your score and retry the ones you missed. Similar to a flashcard or exam revision app.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--line:#dedcd3;--accent:#2f6fed;--ok:#1f8a4c;--okbg:#e3f4ea;--bad:#c0392b;--badbg:#fbe7e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--text:#efede6;--muted:#a09e95;--line:#3a3935;--accent:#6b9bff;--ok:#5fd08d;--okbg:#17301f;--bad:#ff8a7a;--badbg:#3a1d19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--text:#efede6;--muted:#a09e95;--line:#3a3935;--accent:#6b9bff;--ok:#5fd08d;--okbg:#17301f;--bad:#ff8a7a;--badbg:#3a1d19;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.subj{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.subj:hover{border-color:var(--accent)}
+.subj b{display:block}.subj span{color:var(--muted);font-size:.9rem}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.q{font-size:1.1rem;font-weight:600;margin:0 0 14px}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.exp{margin-top:12px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:.95rem}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:600}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;padding:11px 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.score{font-size:2.4rem;font-weight:700;margin:4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Quiz Practice</h1>
+<p class="sub" id="sub">Pick a subject and test yourself.</p>
+
+<section id="home"></section>
+
+<section id="quiz" hidden>
+  <div class="meta"><span id="qn"></span><span id="sc"></span></div>
+  <div class="bar"><i id="pb"></i></div>
+  <div class="card">
+    <p class="q" id="qt"></p>
+    <div id="opts"></div>
+    <div class="exp" id="exp" hidden></div>
+    <div class="row"><button class="primary" id="next" hidden>Next</button></div>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div class="card">
+    <div class="meta"><span id="rt"></span></div>
+    <div class="score" id="rs"></div>
+    <p id="rm" class="sub"></p>
+    <div class="row">
+      <button class="primary" id="retry" hidden>Retry missed</button>
+      <button class="ghost" id="again">Restart</button>
+      <button class="ghost" id="home2">Subjects</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const BANK={
+"Data Structures & Algorithms":[
+{q:"What is the time complexity of binary search on a sorted array?",o:["O(n)","O(log n)","O(n log n)","O(1)"],a:1,e:"Each step halves the search range, so it takes about log₂ n steps."},
+{q:"Which principle does a stack follow?",o:["FIFO","LIFO","Random access","Priority order"],a:1,e:"Last In, First Out: the most recently pushed item is popped first."},
+{q:"What is the worst-case time complexity of quicksort?",o:["O(n log n)","O(n)","O(n²)","O(log n)"],a:2,e:"Bad pivots (e.g. already sorted input with a poor pivot choice) give unbalanced partitions, leading to O(n²)."},
+{q:"Which data structure does breadth-first search (BFS) use?",o:["Stack","Queue","Heap","Hash table"],a:1,e:"BFS explores level by level, which needs a FIFO queue."},
+{q:"What is the worst-case time complexity of merge sort?",o:["O(n²)","O(n)","O(n log n)","O(log n)"],a:2,e:"It always splits in half (log n levels) and merges in O(n) per level."},
+{q:"Inserting a node at the head of a singly linked list takes:",o:["O(1)","O(n)","O(log n)","O(n²)"],a:0,e:"You only update the new node's next pointer and the head pointer."},
+{q:"Average-case lookup time in a hash table is:",o:["O(n)","O(log n)","O(1)","O(n log n)"],a:2,e:"With a good hash function and low load factor, lookups are constant time on average."},
+{q:"An inorder traversal of a binary search tree visits keys in:",o:["Random order","Sorted ascending order","Level order","Reverse insertion order"],a:1,e:"Left, node, right: BST property guarantees ascending order."},
+{q:"Dijkstra's algorithm does NOT work correctly with:",o:["Directed graphs","Weighted graphs","Negative edge weights","Sparse graphs"],a:2,e:"Once a node is finalised it is never revisited, so negative edges can break correctness. Use Bellman-Ford instead."},
+{q:"Which sort is stable and works well on nearly sorted data?",o:["Insertion sort","Selection sort","Heap sort","Quick sort"],a:0,e:"Insertion sort is stable and runs close to O(n) when the data is almost sorted."}
+],
+"Operating Systems":[
+{q:"Which is NOT a requirement of a critical-section solution?",o:["Mutual exclusion","Progress","Bounded waiting","Maximum CPU speed"],a:3,e:"The three requirements are mutual exclusion, progress and bounded waiting."},
+{q:"What does a semaphore's wait() (P) operation do?",o:["Increments the value","Decrements the value and may block","Resets the value to 0","Kills the process"],a:1,e:"wait() decrements the semaphore; if the value goes negative the process blocks."},
+{q:"Which is NOT one of the four necessary conditions for deadlock?",o:["Mutual exclusion","Hold and wait","Circular wait","Preemption"],a:3,e:"The condition is 'no preemption'. If resources could be preempted, deadlock would be avoidable."},
+{q:"In Round Robin scheduling, each process gets:",o:["Unlimited CPU time","A fixed time quantum","The shortest job first","The highest priority"],a:1,e:"Each process runs for one time quantum, then goes to the back of the ready queue."},
+{q:"Thrashing happens when:",o:["The CPU overheats","The system spends more time paging than executing","Too many threads share a lock","Disk is full"],a:1,e:"Too little memory per process causes constant page faults and very little useful work."},
+{q:"Threads of the same process share:",o:["Stack","Registers","Address space and open files","Program counter"],a:2,e:"Each thread has its own stack, registers and PC, but they share code, data and files."},
+{q:"Which scheduling algorithm can cause starvation?",o:["Round Robin","FCFS","Priority scheduling","None of them"],a:2,e:"Low-priority processes may wait forever. Aging is the usual fix."},
+{q:"What is a context switch?",o:["Changing the screen resolution","Saving one process's state and loading another's","Rebooting the OS","Switching user accounts"],a:1,e:"The kernel stores the PCB of the running process and restores the next one's."},
+{q:"A mutex is mainly used to:",o:["Speed up disk I/O","Provide mutual exclusion for a shared resource","Allocate memory","Create new processes"],a:1,e:"Only the thread holding the lock can enter the critical section."},
+{q:"A page fault occurs when:",o:["A page is not currently in main memory","The disk fails","A process finishes","The CPU cache is full"],a:0,e:"The OS must load the needed page from disk into a frame."}
+],
+"Software Architecture":[
+{q:"Which pattern splits an app into Model, View and Controller?",o:["Singleton","MVC","Observer","Factory"],a:1,e:"MVC separates data (Model), UI (View) and input handling (Controller)."},
+{q:"In a layered architecture, a layer normally communicates with:",o:["Any other layer","Only the layer directly below it","Only the database","No other layer"],a:1,e:"Strict layering limits dependencies to the adjacent lower layer, which keeps the design maintainable."},
+{q:"A key advantage of microservices over a monolith is:",o:["Simpler deployment of one big unit","Services can be deployed and scaled independently","No network communication needed","Only one database is allowed"],a:1,e:"Each service has its own lifecycle, so you can deploy and scale it on its own."},
+{q:"The Singleton pattern ensures that:",o:["A class has exactly one instance","Objects are copied cheaply","Many objects are notified of a change","An interface has one method"],a:0,e:"It restricts instantiation and gives a global access point to the single instance."},
+{q:"Which of these is a quality attribute?",o:["Scalability","A button colour","A variable name","A file extension"],a:0,e:"Quality attributes include scalability, performance, security, availability and maintainability."},
+{q:"The Observer pattern defines:",o:["A one-to-many dependency so observers are notified of changes","A way to create objects without naming classes","A single global instance","A way to convert interfaces"],a:0,e:"When the subject changes state, all registered observers are updated automatically."},
+{q:"What does the 'S' in SOLID stand for?",o:["Simple responsibility","Single Responsibility Principle","Strict typing","Service oriented"],a:1,e:"A class should have only one reason to change."},
+{q:"In a client-server architecture:",o:["Clients request services and servers provide them","All nodes are equal peers","There is no network","Servers send requests to clients only"],a:0,e:"Clients initiate requests and servers respond with the service or data."}
+],
+"Java":[
+{q:"The JVM executes:",o:["Source code","Bytecode","Machine code only","HTML"],a:1,e:"javac compiles .java files to bytecode, which the JVM runs on any platform."},
+{q:"Which keyword prevents a class from being inherited?",o:["static","abstract","final","private"],a:2,e:"A final class cannot be extended."},
+{q:"What is the default value of an int instance variable?",o:["null","0","-1","undefined"],a:1,e:"Numeric instance fields default to 0. Local variables have no default."},
+{q:"A Java class can:",o:["Extend multiple classes","Implement multiple interfaces","Neither","Extend only interfaces"],a:1,e:"Java has single class inheritance but allows implementing many interfaces."},
+{q:"To compare the contents of two Strings you should use:",o:["==","equals()","=","compareRef()"],a:1,e:"== compares references; equals() compares the characters."},
+{q:"Which collection does not allow duplicate elements?",o:["ArrayList","LinkedList","HashSet","Vector"],a:2,e:"A Set stores unique elements only."},
+{q:"Which exception must be handled or declared?",o:["NullPointerException","ArithmeticException","IOException","ArrayIndexOutOfBoundsException"],a:2,e:"IOException is a checked exception; the others are unchecked runtime exceptions."},
+{q:"Method overloading means:",o:["Same name, different parameters","Same name and parameters in a subclass","Different names, same parameters","Hiding a variable"],a:0,e:"Overloaded methods share a name but differ in parameter lists. Same signature in a subclass is overriding."}
+],
+"Statistics":[
+{q:"What is the mean of 2, 4, 6, 8?",o:["4","5","6","20"],a:1,e:"Sum is 20, divided by 4 values gives 5."},
+{q:"What is the median of 3, 1, 7, 5, 9?",o:["5","7","3","9"],a:0,e:"Sorted: 1, 3, 5, 7, 9. The middle value is 5."},
+{q:"Standard deviation measures:",o:["The centre of the data","The spread of the data","The most frequent value","The sample size"],a:1,e:"It tells you how far values typically lie from the mean."},
+{q:"The mode of a data set is:",o:["The middle value","The average","The most frequent value","The range"],a:2,e:"Mode is the value that occurs most often."},
+{q:"In a normal distribution, about what % of data lies within 1 standard deviation of the mean?",o:["50%","68%","95%","99.7%"],a:1,e:"The empirical rule: roughly 68%, 95% and 99.7% within 1, 2 and 3 SDs."},
+{q:"Variance is:",o:["The square root of SD","The square of the standard deviation","The mean divided by n","The median squared"],a:1,e:"Variance = SD²."},
+{q:"The correlation coefficient r ranges from:",o:["0 to 1","-1 to 1","0 to 100","-100 to 100"],a:1,e:"-1 is a perfect negative linear relationship, +1 a perfect positive one, 0 none."},
+{q:"You reject the null hypothesis when:",o:["p-value is less than the significance level α","p-value is greater than α","The sample is small","The mean is zero"],a:0,e:"A p-value below α (e.g. 0.05) is evidence against H₀."}
+]};
+
+const $=id=>document.getElementById(id);
+let subject,qs,i,score,wrong,locked;
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+function show(v){["home","quiz","result"].forEach(s=>$(s).hidden=s!==v);$("sub").hidden=v!=="home"}
+
+function home(){
+  show("home");
+  $("home").innerHTML="";
+  Object.keys(BANK).forEach(n=>{
+    const b=document.createElement("button");b.className="subj";
+    b.innerHTML="<b></b><span>"+BANK[n].length+" questions</span>";
+    b.firstChild.textContent=n;
+    b.onclick=()=>start(n,BANK[n]);
+    $("home").appendChild(b);
+  });
+}
+function start(name,list){
+  subject=name;qs=shuffle(list);i=0;score=0;wrong=[];
+  show("quiz");render();
+}
+function render(){
+  locked=false;
+  const item=qs[i];
+  $("qn").textContent="Question "+(i+1)+" of "+qs.length;
+  $("sc").textContent="Score: "+score;
+  $("pb").style.width=(i/qs.length*100)+"%";
+  $("qt").textContent=item.q;
+  $("exp").hidden=true;$("next").hidden=true;
+  const opts=shuffle(item.o.map((t,k)=>({t,ok:k===item.a})));
+  $("opts").innerHTML="";
+  opts.forEach(op=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=op.t;
+    b.onclick=()=>pick(b,op,opts,item);
+    $("opts").appendChild(b);
+  });
+}
+function pick(btn,op,opts,item){
+  if(locked)return;locked=true;
+  [...$("opts").children].forEach((b,k)=>{
+    b.disabled=true;
+    if(opts[k].ok)b.classList.add("ok");
+  });
+  if(op.ok){score++}else{btn.classList.add("bad");wrong.push(item)}
+  $("sc").textContent="Score: "+score;
+  $("exp").textContent=(op.ok?"Correct. ":"Not quite. ")+item.e;
+  $("exp").hidden=false;
+  $("next").textContent=i===qs.length-1?"See results":"Next";
+  $("next").hidden=false;
+}
+$("next").onclick=()=>{i++;i<qs.length?render():finish()};
+function finish(){
+  show("result");
+  $("pb").style.width="100%";
+  const pct=Math.round(score/qs.length*100);
+  $("rt").textContent=subject;
+  $("rs").textContent=score+" / "+qs.length+" ("+pct+"%)";
+  $("rm").textContent=pct===100?"Perfect score!":pct>=70?"Good work. Review the ones you missed.":"Keep practising, you'll get there.";
+  $("retry").hidden=!wrong.length;
+}
+$("retry").onclick=()=>start(subject+" (missed)",wrong);
+$("again").onclick=()=>start(subject.replace(" (missed)",""),BANK[subject.replace(" (missed)","")]);
+$("home2").onclick=home;
+home();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coding Practice</title>
+<meta name="claude:search" content="A coding practice website supporting Java, C, C++, Python and JavaScript. Pick a problem and a language, write a program that reads input and prints the answer, then run it against test cases using an online compiler. Similar to a mini HackerRank or LeetCode for beginners.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--line:#dedcd3;--accent:#2f6fed;--ok:#1f8a4c;--okbg:#e3f4ea;--bad:#c0392b;--badbg:#fbe7e4;--code:#fbfbf9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--text:#efede6;--muted:#a09e95;--line:#3a3935;--accent:#6b9bff;--ok:#5fd08d;--okbg:#17301f;--bad:#ff8a7a;--badbg:#3a1d19;--code:#1b1b1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--text:#efede6;--muted:#a09e95;--line:#3a3935;--accent:#6b9bff;--ok:#5fd08d;--okbg:#17301f;--bad:#ff8a7a;--badbg:#3a1d19;--code:#1b1b1a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:14px}
+@media (max-width:700px){.layout{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){.list{flex-direction:row;overflow-x:auto;padding-bottom:4px}.pi{flex:0 0 auto}}
+button,select{font:inherit;color:inherit;cursor:pointer}
+.pi{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:nowrap}
+.pi.on{border-color:var(--accent)}
+.pi small{color:var(--muted);display:block}
+.pi.done small{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.card h2{margin:0 0 6px;font-size:1.2rem}
+.desc{color:var(--muted);margin:0 0 10px}
+pre.io{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 10px;font:13px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+textarea{width:100%;height:240px;resize:vertical;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;tab-size:4}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600}
+.primary:disabled{opacity:.6;cursor:wait}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.res{padding:8px 12px;border-radius:8px;margin-bottom:6px;font:13px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.res.ok{background:var(--okbg);color:var(--ok)}
+.res.bad{background:var(--badbg);color:var(--bad)}
+.sum{font-weight:700;margin:8px 0}
+.note{color:var(--muted);font-size:.85rem;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Coding Practice</h1>
+<p class="sub">Java, C, C++, Python and JavaScript. Your program reads input and prints the answer.</p>
+<div class="layout">
+  <div class="list" id="list"></div>
+  <div class="card">
+    <h2 id="title"></h2>
+    <p class="desc" id="desc"></p>
+    <pre class="io" id="sample"></pre>
+    <div class="top"><label for="lang">Language</label><select id="lang"></select></div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="row">
+      <button class="primary" id="run">Run tests</button>
+      <button class="ghost" id="reset">Reset code</button>
+    </div>
+    <div id="out"></div>
+    <p class="note">Code runs on the free Judge0 online compiler, so you need internet. If many people use it at once, a run may fail. Just try again.</p>
+  </div>
+</div>
+</main>
+<script>
+const API="https://ce.judge0.com/submissions?base64_encoded=false&wait=true";
+const L={
+c:{n:"C",id:50,s:'#include <stdio.h>\n\nint main() {\n    // read input with scanf, print the answer with printf\n    return 0;\n}\n'},
+cpp:{n:"C++",id:54,s:'#include <iostream>\nusing namespace std;\n\nint main() {\n    // read input with cin, print the answer with cout\n    return 0;\n}\n'},
+java:{n:"Java",id:62,s:'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // read input with sc, print the answer with System.out.println\n    }\n}\n'},
+python:{n:"Python",id:71,s:'# read input with input(), print the answer with print()\n'},
+js:{n:"JavaScript",id:63,s:'const lines = require("fs").readFileSync(0, "utf8").split("\\n");\n// lines[0] is the first line of input. Print with console.log\n'}
+};
+const P=[
+{t:"Sum of two numbers",d:"Input: two integers a and b on one line. Output: a + b.",T:[["1 2","3"],["-5 5","0"],["100 250","350"]]},
+{t:"Even or Odd",d:"Input: one integer n. Output: Even if n is even, otherwise Odd.",T:[["4","Even"],["7","Odd"],["0","Even"]]},
+{t:"Reverse a string",d:"Input: one word (no spaces). Output: the word reversed.",T:[["hello","olleh"],["abc","cba"],["racecar","racecar"]]},
+{t:"Factorial",d:"Input: one integer n (0 to 10). Output: n!  (0! = 1).",T:[["0","1"],["5","120"],["10","3628800"]]},
+{t:"Largest number",d:"Input: first line n, second line n integers. Output: the largest one.",T:[["3\n1 5 3","5"],["4\n-2 -9 -1 -7","-1"],["1\n7","7"]]},
+{t:"Palindrome check",d:"Input: one lowercase word. Output: Yes if it reads the same backwards, otherwise No.",T:[["level","Yes"],["hello","No"],["a","Yes"]]},
+{t:"Fibonacci",d:"Input: one integer n (0 to 30). Output: the nth Fibonacci number. F0=0, F1=1, F2=1, F3=2 ...",T:[["0","0"],["7","13"],["20","6765"]]},
+{t:"Count vowels",d:"Input: one lowercase word. Output: number of vowels (a, e, i, o, u).",T:[["hello","2"],["rhythm","0"],["education","5"]]}
+];
+const $=id=>document.getElementById(id);
+let cur=0,lang="python",done={};
+try{done=JSON.parse(localStorage.getItem("cp2_done")||"{}")}catch(e){}
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const key=()=>"cp2_code_"+cur+"_"+lang;
+Object.keys(L).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=L[k].n;$("lang").appendChild(o)});
+lang=get("cp2_lang")||"python";if(!L[lang])lang="python";$("lang").value=lang;
+
+function list(){
+  $("list").innerHTML="";
+  P.forEach((p,i)=>{
+    const solved=Object.keys(L).filter(l=>done[i+"_"+l]).map(l=>L[l].n);
+    const b=document.createElement("button");
+    b.className="pi"+(i===cur?" on":"")+(solved.length?" done":"");
+    b.innerHTML="<b></b><small></small>";
+    b.firstChild.textContent=(i+1)+". "+p.t;
+    b.lastChild.textContent=solved.length?"Solved: "+solved.join(", "):"Not solved";
+    b.onclick=()=>{cur=i;load()};
+    $("list").appendChild(b);
+  });
+}
+function load(){
+  const p=P[cur];
+  $("title").textContent=p.t;
+  $("desc").textContent=p.d;
+  $("sample").textContent="Example input:\n"+p.T[0][0]+"\nExample output:\n"+p.T[0][1];
+  $("code").value=get(key())||L[lang].s;
+  $("out").innerHTML="";
+  list();
+}
+$("lang").onchange=()=>{lang=$("lang").value;put("cp2_lang",lang);load()};
+$("code").addEventListener("input",()=>put(key(),$("code").value));
+$("code").addEventListener("keydown",e=>{
+  if(e.key==="Tab"){e.preventDefault();const t=e.target,s=t.selectionStart;t.value=t.value.slice(0,s)+"    "+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+4}
+});
+$("reset").onclick=()=>{put(key(),"");$("code").value=L[lang].s;$("out").innerHTML=""};
+
+async function runOne(input){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source_code:$("code").value,language_id:L[lang].id,stdin:input+"\n"})});
+  if(!r.ok)throw new Error("Server error "+r.status);
+  return r.json();
+}
+$("run").onclick=async()=>{
+  const p=P[cur],out=$("out"),btn=$("run");
+  out.innerHTML="";btn.disabled=true;btn.textContent="Running...";
+  let pass=0;const rows=[];
+  try{
+    for(const [inp,exp] of p.T){
+      const d=document.createElement("div");
+      const j=await runOne(inp);
+      const st=j.status&&j.status.id;
+      if(st===6){d.className="res bad";d.textContent="Compile error:\n"+(j.compile_output||"");rows.push(d);break}
+      const got=(j.stdout||"").trim();
+      const ok=st===3&&got===exp.trim();
+      if(ok)pass++;
+      d.className="res "+(ok?"ok":"bad");
+      d.textContent=(ok?"PASS":"FAIL")+"  input: "+inp.replace(/\n/g," | ")+(ok?"":"\nexpected: "+exp+"\ngot: "+got+(st!==3?"\n"+(j.status?j.status.description:"")+"\n"+(j.stderr||""):""));
+      rows.push(d);
+    }
+  }catch(err){
+    const d=document.createElement("div");d.className="res bad";
+    d.textContent="Could not reach the online compiler ("+err.message+"). Check your internet and try again.";
+    rows.push(d);
+  }
+  const s=document.createElement("div");s.className="sum";
+  s.textContent=pass===p.T.length?"All "+pass+" tests passed. Nice work!":pass+" / "+p.T.length+" tests passed.";
+  out.appendChild(s);rows.forEach(r=>out.appendChild(r));
+  if(pass===p.T.length){done[cur+"_"+lang]=1;put("cp2_done",JSON.stringify(done));list()}
+  btn.disabled=false;btn.textContent="Run tests";
+};
+load();
+</script>
+</body>
+</html>
